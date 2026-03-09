@@ -1,0 +1,10 @@
+# Log ve geçici dosyalar
+/tmp/
+*.log
+
+# Yedek klasörler (sunucuda oluşturulurlar)
+backups/
+
+# OS
+.DS_Store
+Thumbs.db
