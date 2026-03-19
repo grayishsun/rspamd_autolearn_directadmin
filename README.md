@@ -288,25 +288,25 @@ chmod +x block_mail.sh
 ### Domain Engelle
 
 ```bash
-# capturesoul.com ve tüm alt domainlerini engelle
-./block_mail.sh -d capturesoul.com
+# ornekdomain.com ve tüm alt domainlerini engelle
+./block_mail.sh -d ornekdomain.com
 ```
 
 Çıktı:
 ```
 ▶ Domain Engelleniyor
 ───────────────────────────────────────────────────────
-[OK]      Engellendi: capturesoul.com (+ tüm alt domainler)
-            Ana domain : capturesoul.com
-            Wildcard   : *.capturesoul.com
+[OK]      Engellendi: ornekdomain.com (+ tüm alt domainler)
+            Ana domain : ornekdomain.com
+            Wildcard   : *.ornekdomain.com
 [OK]      Rspamd yeniden yüklendi (reload)
 ```
 
 ### Domain Engelini Kaldır
 
 ```bash
-# capturesoul.com engelini kaldır (wildcard dahil)
-./block_mail.sh -a capturesoul.com
+# ornekdomain.com engelini kaldır (wildcard dahil)
+./block_mail.sh -a ornekdomain.com
 ```
 
 ### Engelli Domainleri Listele
@@ -324,7 +324,7 @@ chmod +x block_mail.sh
 
   Toplam: 3 domain (wildcard dahil — tüm alt domainler de engelli)
 
-  ✗  1) capturesoul.com  (+ *.capturesoul.com)
+  ✗  1) ornekdomain.com  (+ *.ornekdomain.com)
   ✗  2) spam-sender.net  (+ *.spam-sender.net)
   ✗  3) junk-domain.org  (+ *.junk-domain.org)
 ```
@@ -348,15 +348,15 @@ Onay ister, `e` ile onaylanırsa tüm liste temizlenir.
 ## Nasıl Çalışır?
 
 ```
-./block_mail.sh -d capturesoul.com
+./block_mail.sh -d ornekdomain.com
         │
         ▼
   ┌─────────────────────────────────┐
   │  /etc/rspamd/local.d/           │
   │  local_domain_blocklist.map     │
   │  ┌───────────────────────────┐  │
-  │  │ capturesoul.com           │  │  ← Ana domain
-  │  │ .capturesoul.com          │  │  ← Wildcard (tüm alt domainler)
+  │  │ ornekdomain.com           │  │  ← Ana domain
+  │  │ .ornekdomain.com          │  │  ← Wildcard (tüm alt domainler)
   │  └───────────────────────────┘  │
   └─────────────────────────────────┘
         │
@@ -372,7 +372,7 @@ Onay ister, `e` ile onaylanırsa tüm liste temizlenir.
   └─────────────────────────────────┘
         │
         ▼
-  Rspamd reload → Gelen mail from @capturesoul.com → REJECT
+  Rspamd reload → Gelen mail from @ornekdomain.com → REJECT
 ```
 
 - **`-d`** komutu map dosyasına 2 satır ekler: `domain.com` ve `.domain.com`
@@ -402,7 +402,7 @@ Doğrudan reddediliyor (SMTP 550 reject). Gönderici "delivery failed"
 bilgilendirmesi alır. Mail spam klasörüne bile düşmez.
 
 **Alt domainler de engelleniyor mu?**
-Evet. `-d capturesoul.com` komutu otomatik olarak `*.capturesoul.com`
+Evet. `-d ornekdomain.com` komutu otomatik olarak `*.ornekdomain.com`
 dahil tüm alt domainleri de engeller. Ayrıca belirtmeye gerek yok.
 
 **Mevcut multimap kurallarım bozulur mu?**
