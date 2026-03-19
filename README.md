@@ -1,7 +1,17 @@
+# Rspamd DirectAdmin Araç Seti
+
+DirectAdmin sunucularında Rspamd spam filtreleme yönetimi için Bash scriptleri.
+
+| Script | Açıklama |
+|---|---|
+| `rspamd_autolearn.sh` | Otomatik spam öğrenme kurulum sihirbazı |
+| `block_mail.sh` | Domain bazlı mail engelleme (kara liste) yönetimi |
+
+---
+
 # rspamd_autolearn.sh
 
-DirectAdmin sunucularında Rspamd otomatik spam öğrenmesini kuran ve
-yöneten Bash scripti.
+Rspamd otomatik spam öğrenmesini kuran ve yöneten script.
 
 ---
 
@@ -244,3 +254,161 @@ kurulumu dener.
 
 Sistem mimarisi, Bayes algoritması ve tüm teknik detaylar için
 `HOW_TO_WORK.md` dosyasına bakın.
+
+---
+
+# block_mail.sh
+
+Domain bazlı mail engelleme scripti. Belirli domainlerden gelen tüm mailleri
+sunucu genelinde reddeder. Rspamd **multimap** modülünü kullanır.
+
+---
+
+## Özellikler
+
+- Tek komutla domain engelleme — ana domain + tüm alt domainler otomatik wildcard
+- Engel kaldırma ve toplu temizleme
+- İlk çalıştırmada Rspamd multimap otomatik kurulumu
+- Mevcut multimap kuralları korunur (sadece BLOCKED_DOMAIN bloğu eklenir)
+- Config test geçmeden reload yapmaz
+- Renkli terminal çıktısı
+
+---
+
+## Kurulum
+
+```bash
+chmod +x block_mail.sh
+```
+
+---
+
+## Kullanım
+
+### Domain Engelle
+
+```bash
+# capturesoul.com ve tüm alt domainlerini engelle
+./block_mail.sh -d capturesoul.com
+```
+
+Çıktı:
+```
+▶ Domain Engelleniyor
+───────────────────────────────────────────────────────
+[OK]      Engellendi: capturesoul.com (+ tüm alt domainler)
+            Ana domain : capturesoul.com
+            Wildcard   : *.capturesoul.com
+[OK]      Rspamd yeniden yüklendi (reload)
+```
+
+### Domain Engelini Kaldır
+
+```bash
+# capturesoul.com engelini kaldır (wildcard dahil)
+./block_mail.sh -a capturesoul.com
+```
+
+### Engelli Domainleri Listele
+
+```bash
+./block_mail.sh -l
+# veya
+./block_mail.sh --list
+```
+
+Çıktı:
+```
+▶ Engelli Domain Listesi
+───────────────────────────────────────────────────────
+
+  Toplam: 3 domain (wildcard dahil — tüm alt domainler de engelli)
+
+  ✗  1) capturesoul.com  (+ *.capturesoul.com)
+  ✗  2) spam-sender.net  (+ *.spam-sender.net)
+  ✗  3) junk-domain.org  (+ *.junk-domain.org)
+```
+
+### Tüm Engelleri Temizle
+
+```bash
+./block_mail.sh --flush
+```
+
+Onay ister, `e` ile onaylanırsa tüm liste temizlenir.
+
+### Yardım
+
+```bash
+./block_mail.sh --help
+```
+
+---
+
+## Nasıl Çalışır?
+
+```
+./block_mail.sh -d capturesoul.com
+        │
+        ▼
+  ┌─────────────────────────────────┐
+  │  /etc/rspamd/local.d/           │
+  │  local_domain_blocklist.map     │
+  │  ┌───────────────────────────┐  │
+  │  │ capturesoul.com           │  │  ← Ana domain
+  │  │ .capturesoul.com          │  │  ← Wildcard (tüm alt domainler)
+  │  └───────────────────────────┘  │
+  └─────────────────────────────────┘
+        │
+        ▼
+  ┌─────────────────────────────────┐
+  │  multimap.conf                  │
+  │  BLOCKED_DOMAIN {               │
+  │    type = "from";               │
+  │    filter = "email:domain";     │
+  │    map = "...blocklist.map";    │
+  │    action = "reject";           │
+  │  }                              │
+  └─────────────────────────────────┘
+        │
+        ▼
+  Rspamd reload → Gelen mail from @capturesoul.com → REJECT
+```
+
+- **`-d`** komutu map dosyasına 2 satır ekler: `domain.com` ve `.domain.com`
+- Rspamd multimap'te nokta (`.`) ile başlayan kayıt, o domain ve tüm alt domainlerini eşleştirir
+- `action = "reject"` ile eşleşen mailler doğrudan reddedilir (spam klasörüne bile düşmez)
+- Değişiklikler sunucu genelinde geçerlidir (tüm hesaplar)
+
+---
+
+## Oluşturulan Dosyalar
+
+```
+/etc/rspamd/local.d/
+├── local_domain_blocklist.map     Engelli domain listesi (map dosyası)
+└── multimap.conf                  Multimap kuralları (BLOCKED_DOMAIN bloğu eklenir)
+
+/var/log/rspamd/
+└── domain_blocklist.log           İşlem logu
+```
+
+---
+
+## Sık Sorulan Sorular
+
+**Engellenen domainden gelen mailler ne oluyor?**
+Doğrudan reddediliyor (SMTP 550 reject). Gönderici "delivery failed"
+bilgilendirmesi alır. Mail spam klasörüne bile düşmez.
+
+**Alt domainler de engelleniyor mu?**
+Evet. `-d capturesoul.com` komutu otomatik olarak `*.capturesoul.com`
+dahil tüm alt domainleri de engeller. Ayrıca belirtmeye gerek yok.
+
+**Mevcut multimap kurallarım bozulur mu?**
+Hayır. Script, `multimap.conf` dosyası zaten varsa sadece
+`BLOCKED_DOMAIN` bloğunu ekler, mevcut kurallarınız korunur.
+
+**Map dosyasını elle düzenleyebilir miyim?**
+Evet. `/etc/rspamd/local.d/local_domain_blocklist.map` dosyasını
+düzenleyip `systemctl reload rspamd` çalıştırmanız yeterli.
